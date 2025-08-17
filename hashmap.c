@@ -22,6 +22,16 @@ void lnghmapInit(LnghHashmap* map_out, LnghCompareFunc comparer, LnghHashFunc ha
     map_out->compareFunc = comparer;
     map_out->hashFunc = hasher;
     map_out->items = (void*) (Items*) calloc(sizeof(Items), 1);
+    map_out->keyFormatFunc = NULL;
+    map_out->valueFormatFunc = NULL;
+}
+
+void lnghmapSetKeyFormatter(LnghHashmap* map, LnghFormatItemFunc keyFormatter) {
+    map->keyFormatFunc = keyFormatter;
+}
+
+void lnghmapSetValueFormatter(LnghHashmap* map, LnghFormatItemFunc valueFormatter) {
+    map->valueFormatFunc = valueFormatter;
 }
 
 void lnghmapDeinit(LnghHashmap* map) {
@@ -38,15 +48,48 @@ void lnghmapDeinit(LnghHashmap* map) {
     }
 
     free(map->items);
-    map->compareFunc = NULL;
-    map->hashFunc = NULL;
+
+    memset(map, 0, sizeof(LnghHashmap));
+}
+
+void hashmapPrint(LnghHashmap* map) {
+    hashmapFormat(map, stdout);
+}
+
+void hashmapFormat(LnghHashmap* map, FILE* outputStream) {
+    fprintf(outputStream, "LnghHashmap {\n");
+    for (size_t i = 0; i < LNGH_BUCKETS; i++) {
+        Items* items = (Items*) map->items;
+        Item* dummy = &items->dummyHeadNodes[i];
+        Item* node = dummy->next;
+        
+        while (node!= NULL) {
+            // if (map->keyFormatFunc != NULL) {
+            
+            fprintf(outputStream, "    ");
+            if (map->keyFormatFunc != NULL) {
+                map->keyFormatFunc(node->key_ptr, outputStream);
+            } else {
+                fprintf(outputStream, "%p", node->key_ptr);
+            } 
+
+            fprintf(outputStream, " -> ");
+            if (map->valueFormatFunc != NULL) {
+                map->valueFormatFunc(node->value_ptr, outputStream);
+            }  else {
+                fprintf(outputStream, "%p", node->value_ptr);
+            } 
+            fprintf(outputStream, "\n");
+                
+            node = node->next;
+        }
+    }
+    fprintf(outputStream, "}\n");
 }
 
 unsigned long long lnghHashInt (const void* const a) {
     return *(int*)a;
 } 
-
-
 
 int lnghCompareInt(const void* const a, const void* const b) {
     int a_val = *(int*) a;
@@ -58,6 +101,17 @@ int lnghCompareInt(const void* const a, const void* const b) {
         return 1;
     } 
     return 0;
+}
+
+void lnghFormatInt(const void* a, FILE* streamOut) {
+    int a_value = *(int*) a;
+    fprintf(streamOut, "%i", a_value);
+}
+
+
+void lnghFormatString(const void* a, FILE* streamOut) {
+    const char* a_value = (const char*) a;
+    fprintf(streamOut, "\"%s\"", a_value);
 }
 
 int lnghCompareString(const void* const a, const void* const b) {
@@ -90,10 +144,27 @@ void lnghmapInsert(LnghHashmap* map, void* const key_ptr, void* const value_ptr)
         dummy->next->next = NULL;
     }
 }
-void lnghmapRemove(LnghHashmap* map, void* const key_ptr) {
-    TODO();
+
+void* lnghmapRemove(LnghHashmap* map, void* const key_ptr) {
+    int key_hash = map->hashFunc(key_ptr) % LNGH_BUCKETS;
+    Items* items = (Items*) map->items;
+    Item* dummy = &items->dummyHeadNodes[key_hash];
+    if (dummy->next == NULL) {
+        TODO(); // no node to remove
+    } else if (dummy->next->next != NULL) {
+        TODO(); // there is more than one possible candidate
+    } else {
+        Item* it = dummy->next;
+        void* value_ptr = it->value_ptr;
+        free(it);
+        dummy->next = NULL;
+        return value_ptr;
+    }
+
+    return NULL;
 }
-void* const lnghmapGet(LnghHashmap* map, void* const key_ptr) {
+
+void* lnghmapGet(LnghHashmap* map, void* const key_ptr) {
     void* value_ptr = NULL;
     int key_hash = map->hashFunc(key_ptr) % LNGH_BUCKETS;
     Items* items = (Items*) map->items;
