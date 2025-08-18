@@ -1,14 +1,14 @@
 #include <hashmap.h>
 #include <stdio.h>
-int stupidHash(const void* a) {
+unsigned long long stupidHash(const void* const a) {
     return 1;
 }
 
 int main() {
     LnghHashmap map;
     lnghmapInit(&map, lnghCompareString, stupidHash);
-    lnghmapSetKeyFormatter(&map, lnghFormatString);
-    lnghmapSetValueFormatter(&map, lnghFormatString);
+    lnghmapSetKeyFormatter(&map, lnghFormatPtr);
+    lnghmapSetValueFormatter(&map, lnghFormatPtr);
     // int one = 1;
     // int two = 2;
     // int three = 3;
@@ -30,14 +30,15 @@ int main() {
     lnghmapInsert(&map, b, a);
 
         // hashmapFormat(&map, stdout);
-    hashmapPrint(&map);
-    LnghHashmapIter iter = lnghmapIter(&map);
+    lnghHashmapPrint(&map);
+    LnghHashmapIter iter;
+    lnghmapIter(&map, &iter);
     while (lnghmapIterHasNext(&iter)) {
         void* key;
         void* value;
         lnghmapIterNext(&iter, &key, &value);
 
-        printf("%p -> %p\n");
+        printf("%p -> %p\n", key, value);
     }
 
 
@@ -47,10 +48,10 @@ int main() {
     // const char* b_value = (const char*) lnghmapGet(&map, b);
     // printf("%s -> %s\n", b, b_value);
 
-    lnghmapRemove(&map, a);
-    lnghmapRemove(&map, b);
+    lnghmapRemove(&map, (void* const) a);
+    lnghmapRemove(&map, (void* const) b);
 
-    hashmapFormat(&map, stdout);
+    lnghHashmapFormat(&map, stdout);
 
     lnghmapDeinit(&map);
     return 0;

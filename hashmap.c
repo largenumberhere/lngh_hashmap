@@ -3,6 +3,8 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
+#include <stdint.h>
+#include <inttypes.h>
 
 typedef struct item_t {
     void* key_ptr;
@@ -56,11 +58,11 @@ void lnghmapDeinit(LnghHashmap* map) {
     memset(map, 0, sizeof(LnghHashmap));
 }
 
-void hashmapPrint(LnghHashmap* map) {
-    hashmapFormat(map, stdout);
+void lnghHashmapPrint(LnghHashmap* map) {
+    lnghHashmapFormat(map, stdout);
 }
 
-void hashmapFormat(LnghHashmap* map, FILE* outputStream) {
+void lnghHashmapFormat(LnghHashmap* map, FILE* outputStream) {
     fprintf(outputStream, "LnghHashmap {\n");
     for (size_t i = 0; i < LNGH_BUCKETS; i++) {
         Items* items = (Items*) map->items;
@@ -68,7 +70,7 @@ void hashmapFormat(LnghHashmap* map, FILE* outputStream) {
         Item* node = dummy->next;
         
         if (node != NULL) {
-            fprintf(outputStream, "%i\n", i);
+            fprintf(outputStream, PRIi64 "%i\n", i);
             while (node!= NULL) {            
                 fprintf(outputStream, "    ");
                 map->keyFormatFunc(node->key_ptr, outputStream);
@@ -100,15 +102,15 @@ int lnghCompareInt(const void* const a, const void* const b) {
     return 0;
 }
 
-void lnghFormatInt(const void* a, FILE* streamOut) {
+void lnghFormatInt(const void* const a, const FILE* const streamOut) {
     int a_value = *(int*) a;
-    fprintf(streamOut, "%i", a_value);
+    fprintf((FILE*)streamOut, "%i", a_value);
 }
 
 
-void lnghFormatString(const void* a, FILE* streamOut) {
+void lnghFormatString(const void* const a, const FILE* const streamOut){
     const char* a_value = (const char*) a;
-    fprintf(streamOut, "\"%s\"", a_value);
+    fprintf((FILE*)streamOut, "\"%s\"", a_value);
 }
 
 int lnghCompareString(const void* const a, const void* const b) {
@@ -128,7 +130,7 @@ unsigned long long lnghHashString(const void* a) {
     return hash;
 }
 
-void lnghmapInsert(LnghHashmap* map, void* const key_ptr, void* const value_ptr) {
+void lnghmapInsert(LnghHashmap* map, const void* const key_ptr, const void* const value_ptr) {
     int key_hash = map->hashFunc(key_ptr) % LNGH_BUCKETS;
     Items* items = (Items*) map->items;
     Item* node = &items->dummyHeadNodes[key_hash];
@@ -146,8 +148,8 @@ void lnghmapInsert(LnghHashmap* map, void* const key_ptr, void* const value_ptr)
         node->next->next = NULL;
     }
 
-    node->next->key_ptr = key_ptr;
-    node->next->value_ptr = value_ptr;
+    node->next->key_ptr = (void* const) key_ptr;
+    node->next->value_ptr = (void* const) value_ptr;
 
 }
 
@@ -211,33 +213,31 @@ bool lnghmapContains(LnghHashmap* map, void* const key_ptr) {
     return value_ptr != NULL;
 }
 
-void lnghFormatPtr(const void* a, FILE* streamOut) {
-    fprintf(streamOut, "%p", a);
+void lnghFormatPtr(const void* const a, const FILE* const streamOut) {
+    fprintf((FILE*)streamOut, "%p", a);
 }
 
-LnghHashmapIter lnghmapIter(LnghHashmap* map) {
-    LnghHashmapIter iter = {0};
-    memset(&iter, 0, sizeof(iter));
-    iter.bucket_pos = 0;
-    iter.map = map;
-    iter.node = NULL;
+void lnghmapIter(LnghHashmap* map, LnghHashmapIter* iter_out) {
+    memset(iter_out, 0, sizeof(*iter_out));
+    iter_out->bucket_pos = 0;
+    iter_out->map = map;
+    iter_out->node = NULL;
 
     Items* items = (Items*) map->items;
     
     // find first candidate if any
     for (size_t i = 0; i < LNGH_BUCKETS; i++) {
-        Items* items = (Items*) iter.map->items;
+        Items* items = (Items*) iter_out->map->items;
         Item* dummy = &items->dummyHeadNodes[i];
 
         if (dummy->next != NULL) {
-            iter.bucket_pos = i;
-            iter.node = dummy->next;
+            iter_out->bucket_pos = i;
+            iter_out->node = dummy->next;
             break;
         }
     }
-
-    return iter;
 }
+
 bool lnghmapIterHasNext(LnghHashmapIter* iter) {
     return iter->node != NULL;
 }
@@ -252,8 +252,8 @@ void lnghmapIterNext(LnghHashmapIter* iter, void** key_ptr_out, void** value_ptr
         return;
     }
 
-    if (node->next != NULL) {
-        node->next = node->next;
+    if (node != NULL) {
+        iter->node = ((Item*)iter->node)->next;
     } else {
         bool found = false;
         for (size_t i = iter->bucket_pos; i < LNGH_BUCKETS; i++) {
