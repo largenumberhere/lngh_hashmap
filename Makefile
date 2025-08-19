@@ -1,6 +1,6 @@
 .PHONY: _default debug clean
 
-CFLAGS:= -fno-pie -no-pie -z noexecstack -O0 -fsanitize=address -lasan -g -I./
+CFLAGS:= -fno-pie -no-pie -z noexecstack -O3 -fsanitize=address -lasan -g -I./
 
 
 _default: debug

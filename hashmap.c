@@ -70,7 +70,7 @@ void lnghHashmapFormat(LnghHashmap* map, FILE* outputStream) {
         Item* node = dummy->next;
         
         if (node != NULL) {
-            fprintf(outputStream, PRIi64 "%i\n", i);
+            // fprintf(outputStream, "(bucket %" PRIi64 ")\n", i);
             while (node!= NULL) {            
                 fprintf(outputStream, "    ");
                 map->keyFormatFunc(node->key_ptr, outputStream);
@@ -190,8 +190,9 @@ void* lnghmapRemove(LnghHashmap* map, void* const key_ptr) {
     return NULL;
 }
 
-void* lnghmapGet(LnghHashmap* map, void* const key_ptr) {
-    void* value_ptr = NULL;
+void lnghmapGetPair(LnghHashmap* map, void* const key_ptr, void** key_out, void** value_out) {
+    // void* value_ptr = NULL;
+
     int key_hash = map->hashFunc(key_ptr) % LNGH_BUCKETS;
     Items* items = (Items*) map->items;
     Item dummy = items->dummyHeadNodes[key_hash];
@@ -200,11 +201,22 @@ void* lnghmapGet(LnghHashmap* map, void* const key_ptr) {
     while (node->next != NULL) {
         node = node->next;
         if (map->compareFunc(node->key_ptr, key_ptr) == 0) {
-            value_ptr = node->value_ptr;
-            break;
+            (*value_out) = node->value_ptr;
+            (*key_out) = node->key_ptr;
+            return;
         }
     }
-    return value_ptr;
+
+    (*key_out) = NULL;
+    (*value_out) = NULL;    
+}
+
+void* lnghmapGet(LnghHashmap* map, void* const key_ptr) {
+    void* _;
+    void* value;
+    lnghmapGetPair(map, key_ptr, &_, &value);
+
+    return value;
 }
 
 bool lnghmapContains(LnghHashmap* map, void* const key_ptr) {
@@ -252,9 +264,9 @@ void lnghmapIterNext(LnghHashmapIter* iter, void** key_ptr_out, void** value_ptr
         return;
     }
 
-    if (node != NULL) {
-        iter->node = ((Item*)iter->node)->next;
-    } else {
+    iter->node = ((Item*)iter->node)->next;
+    if (iter->node == NULL) {
+        iter->bucket_pos ++;
         bool found = false;
         for (size_t i = iter->bucket_pos; i < LNGH_BUCKETS; i++) {
             Items* items = (Items*) iter->map->items;
@@ -272,6 +284,7 @@ void lnghmapIterNext(LnghHashmapIter* iter, void** key_ptr_out, void** value_ptr
             iter->node = NULL;
         }
     }
+    
 
     *key_ptr_out = current->key_ptr;
     *value_ptr_out = current->value_ptr;

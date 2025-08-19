@@ -37,6 +37,7 @@ bool lnghmapContains(LnghHashmap* map, void* const key_ptr);
 
 // Get a copy of the value_ptr
 void* lnghmapGet(LnghHashmap* map, void* const key_ptr);
+void lnghmapGetPair(LnghHashmap* map, void* const key_ptr, void** key_out, void** value_out);
 
 // See the hashmap's data
 void lnghHashmapFormat(LnghHashmap* map, FILE* outputStream);
