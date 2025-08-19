@@ -14,25 +14,20 @@ int* intdup(int value) {
 }
 
 int* twoSum(int* nums, int numsSize, int target, int* returnSize) {
-    int* outArr = calloc(100, sizeof(int));
-    int outArrPos = 0;
-
     LnghHashmap map;
     lnghmapInit(&map, lnghCompareInt, lnghHashInt);
     lnghmapSetKeyFormatter(&map, lnghFormatInt);
     lnghmapSetValueFormatter(&map, lnghFormatInt);
     for (int i = 0; i < numsSize; i++) {
-        int num = nums[i];
-        int* key = intdup(num);
+        int* key = nums + i;
         int* value = intdup(i);
 
         if (lnghmapContains(&map, key)) {
             void* old_key;
-            void* old_ptr;
-            lnghmapGetPair(&map, key, &old_key, &old_ptr);
+            void* old_value;
+            lnghmapGetPair(&map, key, &old_key, &old_value);
             lnghmapRemove(&map, old_key);
-            free(old_key);
-            free(old_ptr);
+            free(old_value);
         }
 
         lnghmapInsert(&map, key, value);
@@ -49,7 +44,6 @@ int* twoSum(int* nums, int numsSize, int target, int* returnSize) {
             found = true;
             break;
         }
-
     }
 
     LnghHashmapIter iter;
@@ -58,7 +52,6 @@ int* twoSum(int* nums, int numsSize, int target, int* returnSize) {
         int *key;
         int* value;
         lnghmapIterNext(&iter, &key, &value);
-        free(key);
         free(value);
     }
 
@@ -93,7 +86,6 @@ void twosum_test(void) {
         for (int i = 0; i < sizeof(expected) / sizeof(expected[0]); i++) {
             printf("% 5i | %i\n", expected[i], ret[i]);
         }
-
         
         free(ret);
     }   
